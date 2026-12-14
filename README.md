@@ -55,3 +55,27 @@ El proceso se detiene ante PDFs cifrados o páginas sin texto extraíble.
 Tests generate synthetic documents in a temporary directory. Please use only
 fictional examples in issues and pull requests. To add another format, keep
 extraction separate from the shared text filter in `privacy.py`.
+
+## Optional detectors / Detectores opcionales
+
+```sh
+.venv/bin/python privacy.py sample.pdf extra.txt --detect rut --detect phone --detect card
+```
+
+Repeat `--detect` for the categories you want. Combine with `--terms` as needed.
+Without these flags only the usual email filter runs. The checks recognize
+patterns, not identities. Valid identifiers may be missed and unrelated numbers
+may be masked. Always review the output.
+
+Repite `--detect` para cada categoría que quieras ocultar. Puedes combinarlo
+con `--terms`. Sin opciones solo se filtran correos comunes.
+
+| Flag | English | Español |
+| --- | --- | --- |
+| `rut` | Chilean RUT with hyphen and valid check digit | RUT chileno con guion y dígito verificador válido |
+| `phone` | Chilean phone numbers and international numbers with + | Teléfonos chilenos e internacionales con + |
+| `card` | 13–19 digits passing Luhn | Secuencias de 13 a 19 dígitos que pasan Luhn |
+
+Los detectores pueden omitir datos o marcar números sin relación. Los
+dígitos de control no demuestran que un RUT o una tarjeta existan.
+Revisa especialmente los números partidos entre líneas.

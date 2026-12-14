@@ -1,3 +1,9 @@
+# v0.2.0 — Optional numeric filters / Filtros numéricos opcionales
+
+Use `--detect rut --detect phone --detect card` to mask common Chilean RUTs, phone numbers and Luhn-valid card candidates. Each flag is optional. Review the text locally. Adjacent numbers may be masked together and split identifiers can be missed. Requires Python 3.12 and local hard link support.
+
+Agrega `--detect rut --detect phone --detect card` para ocultar RUT chilenos, teléfonos y posibles tarjetas que pasan Luhn. Cada opción es independiente. Revisa el texto localmente. Los números contiguos pueden ocultarse juntos y los identificadores partidos pueden quedar visibles. Requiere Python 3.12 y soporte local de enlaces duros.
+
 # v0.1.0 — LLM Document Privacy
 
 ## English

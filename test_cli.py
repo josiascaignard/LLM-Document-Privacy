@@ -61,6 +61,19 @@ class TestCLI(unittest.TestCase):
         self.assertFalse(self.output.exists())
         self.assert_no_disclosure(result)
 
+    def test_optional_detectors(self):
+        sample = "Demo 12.345.678-5 +56912345678 ref 4111111111111111"
+        make_pdf(self.source, sample)
+        result = self.run_cli(self.source, self.output)
+        self.assertEqual(result.returncode, 0)
+        self.assertEqual(self.output.read_text().strip(), sample)
+        masked = self.root / "masked.txt"
+        result = self.run_cli(self.source, masked, "--detect", "rut",
+                              "--detect", "phone", "--detect", "card")
+        self.assertEqual(result.returncode, 0)
+        self.assertEqual(masked.read_text().strip(),
+                         "Demo [REDACTED] [REDACTED] ref [REDACTED]")
+
     def test_existing_output_is_preserved(self):
         make_pdf(self.source)
         self.output.write_text("keep this draft", encoding="utf-8")
