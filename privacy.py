@@ -13,7 +13,7 @@ import unicodedata
 
 from detectors import card_spans, phone_spans, rut_spans
 
-VERSION = "0.3.0"
+VERSION = "0.4.0"
 DETECTORS = {"rut": rut_spans, "phone": phone_spans, "card": card_spans}
 LOCAL = r"[\w.!#$%&'*+/=?^_`{|}~-]"
 # Only try at the start of a local part, even on long unbroken PDF text.
@@ -84,12 +84,17 @@ def extract_pdf(source):
 
 
 def export(source, output, terms=None, detect=(), mapping=None):
-    if output.suffix.lower() != ".txt":
+    if output.suffix.lower() not in (".txt", ".pdf"):
         raise ValueError
     words = terms.read_text(encoding="utf-8-sig").splitlines() if terms else []
     text = extract_pdf(source)
     replacements = {} if mapping else None
     draft = mask(text, words, detect, replacements=replacements)
+    if output.suffix.lower() == ".pdf":
+        if mapping:
+            raise ValueError
+        from pdf_output import render
+        draft = render(draft)
     if mapping:
         if mapping.suffix.lower() != ".json":
             raise ValueError
@@ -105,9 +110,9 @@ def export(source, output, terms=None, detect=(), mapping=None):
 def publish(output, draft):
     # Publish only after a successful close. link() never replaces a destination.
     with tempfile.NamedTemporaryFile(
-        mode="w", encoding="utf-8", dir=output.parent, newline="", delete_on_close=False
+        mode="wb", dir=output.parent, delete_on_close=False
     ) as stream:
-        stream.write(draft)
+        stream.write(draft.encode("utf-8") if isinstance(draft, str) else draft)
         stream.close()
         os.link(stream.name, output)
 
@@ -116,7 +121,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--version", action="version", version=VERSION)
     parser.add_argument("source", type=Path)
-    parser.add_argument("output", type=Path)
+    parser.add_argument("output", type=Path, help="New .txt or text-only .pdf file")
     parser.add_argument("--terms", type=Path)
     parser.add_argument("--detect", choices=DETECTORS, action="append", default=[],
                         help="Enable an extra detector. Repeat for multiple types.")
@@ -136,7 +141,7 @@ def main():
             print("Keep the plaintext JSON private, even if export fails.", file=sys.stderr)
         export(args.source, args.output, args.terms, args.detect, args.map)
     except FileExistsError:
-        sys.exit("Output already exists. Choose a new .txt path.")
+        sys.exit("Output already exists. Choose a new path.")
     except Exception:
         sys.exit("Operation failed. Check input, options, map and output paths.")
     print("Review the text locally before sharing. The original PDF is unchanged.")

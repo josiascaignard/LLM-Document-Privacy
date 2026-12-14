@@ -104,3 +104,21 @@ las repeticiones son visibles. Solo se recupera el texto extraído y normalizado
 del borrador intacto. No se reconstruye el PDF ni se restauran respuestas del
 modelo. Las sumas de comprobación detectan cambios accidentales. Usa solo
 archivos de confianza. Sin `--map` no se guarda ninguna equivalencia.
+
+## New text-only PDF / PDF nuevo de solo texto
+
+```sh
+.venv/bin/python privacy.py sample.pdf review.pdf --terms terms.txt --detect rut
+```
+
+A new PDF contains only the filtered text, reflowed on A4. The original
+document, formatting, images, links, annotations and metadata are never copied
+as PDF objects. Visible text from the original can still contain sensitive
+information. Check every page before sharing. Use .txt for reversible tokens
+or characters outside Windows-1252. No OCR or layout preservation.
+
+Se genera un PDF A4 nuevo con el texto filtrado. No se importan objetos del
+PDF original. Se pierde el formato y pueden cambiar los saltos de línea y
+página. El texto puede conservar datos sensibles. Revisa cada página antes
+de compartirla. Usa .txt para identificadores reversibles o caracteres fuera
+de Windows-1252. No incluye OCR.

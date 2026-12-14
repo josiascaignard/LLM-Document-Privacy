@@ -5,7 +5,7 @@ import sys
 from tempfile import TemporaryDirectory
 import unittest
 
-from pypdf import PdfWriter
+from pypdf import PdfReader, PdfWriter
 from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
 
 
@@ -60,6 +60,27 @@ class TestCLI(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertFalse(self.output.exists())
         self.assert_no_disclosure(result)
+
+    def test_new_pdf_contains_only_filtered_text(self):
+        make_pdf(self.source)
+        original = self.source.read_bytes()
+        terms = self.root / "terms.txt"
+        terms.write_text(SECRET)
+        output = self.root / "review.pdf"
+        result = self.run_cli(self.source, output, "--terms", terms)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        reader = PdfReader(output)
+        self.assertEqual(reader.pages[0].extract_text().strip(), "[REDACTED] [REDACTED] OK")
+        self.assertNotIn(SECRET.encode(), output.read_bytes())
+        self.assertEqual(self.source.read_bytes(), original)
+
+    def test_no_map_for_pdf_output(self):
+        make_pdf(self.source)
+        output = self.root / "review.pdf"
+        mapping = self.root / "private.json"
+        self.assertNotEqual(self.run_cli(self.source, output, "--map", mapping).returncode, 0)
+        self.assertFalse(output.exists())
+        self.assertFalse(mapping.exists())
 
     def test_optional_detectors(self):
         sample = "Demo 12.345.678-5 +56912345678 ref 4111111111111111"
