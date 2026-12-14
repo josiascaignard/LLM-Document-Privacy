@@ -1,0 +1,31 @@
+# v0.1.0 — LLM Document Privacy
+
+## English
+
+First prototype for local preparation of PDF text before an LLM workflow. Extracts selectable text and writes a draft for human review. No network requests, API key, or model required.
+
+With Python 3.12, install `requirements.txt`, create a synthetic `sample.pdf` containing `Ada ada+demo@example.org OK`, then run this command.
+
+```sh
+printf 'Ada\n' > terms.txt
+python privacy.py sample.pdf review.txt --terms terms.txt
+```
+
+Expect `[REDACTED] [REDACTED] OK`. Omit `--terms` to filter common email addresses only. Existing output files are not overwritten.
+
+Review every line before sharing. This is not a guarantee of anonymization. Some names, split emails, identifiers, and contextual clues may remain. Only extracted text is included. Layout, images, and metadata are not preserved. No OCR. Scans may be incomplete. Encrypted PDFs and pages without extractable text stop export. Keep originals, terms, and drafts private. Use trusted inputs and fictional examples in issues and pull requests.
+
+## Español
+
+Primer prototipo para preparar localmente el texto de PDFs antes de usarlo con un modelo. Extrae texto seleccionable y crea un borrador para revisión humana. No requiere conexión de red, clave API ni modelo.
+
+Con Python 3.12, instala `requirements.txt`, crea un `sample.pdf` sintético que contenga `Ada ada+demo@example.org OK` y ejecuta este comando.
+
+```sh
+printf 'Ada\n' > terms.txt
+python privacy.py sample.pdf review.txt --terms terms.txt
+```
+
+El resultado esperado es `[REDACTED] [REDACTED] OK`. Omite `--terms` para filtrar solo correos comunes. No sobrescribe archivos de salida existentes.
+
+Revisa cada línea antes de compartirla. No garantiza la anonimización. Pueden quedar nombres, correos divididos, identificadores y pistas contextuales. Solo incluye el texto extraído. No conserva diseño, imágenes ni metadatos. No usa OCR. Los escaneos pueden quedar incompletos. Los PDFs cifrados o las páginas sin texto extraíble detienen la exportación. Mantén privados los originales, términos y borradores. Usa archivos de confianza y ejemplos ficticios en incidencias y solicitudes de cambio.

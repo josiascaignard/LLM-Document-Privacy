@@ -5,9 +5,13 @@ import os
 from pathlib import Path
 import re
 import sys
+import tempfile
 import unicodedata
 
-EMAIL = r"[\w.!#$%&'*+/=?^_`{|}~-]+@[\w-]+(?:\.[\w-]+)+"
+VERSION = "0.1.0"
+LOCAL = r"[\w.!#$%&'*+/=?^_`{|}~-]"
+# Only try at the start of a local part, even on long unbroken PDF text.
+EMAIL = rf"(?<!{LOCAL}){LOCAL}+@[\w-]+(?:\.[\w-]+)+"
 
 
 def mask(text, terms=()):
@@ -46,13 +50,18 @@ def export(source, output, terms=None):
         raise ValueError
     words = terms.read_text(encoding="utf-8-sig").splitlines() if terms else []
     draft = mask(extract_pdf(source), words)
-    fd = os.open(output, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-    with os.fdopen(fd, "w", encoding="utf-8") as stream:
+    # Publish only after a successful close. link() never replaces a destination.
+    with tempfile.NamedTemporaryFile(
+        mode="w", encoding="utf-8", dir=output.parent, delete_on_close=False
+    ) as stream:
         stream.write(draft)
+        stream.close()
+        os.link(stream.name, output)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--version", action="version", version=VERSION)
     parser.add_argument("source", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--terms", type=Path)

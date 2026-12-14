@@ -8,7 +8,7 @@ requests during processing. No API key or model required.
 
 ## Example
 
-Use Python 3.12 on Linux or macOS. Start with a synthetic PDF containing
+Use Python 3.12 on Linux or macOS with a local filesystem supporting hard links. Start with a synthetic PDF containing
 `Ada ada+demo@example.org OK`. Run from the project folder.
 
 ```sh
@@ -31,6 +31,7 @@ Keep the terms file and output private. Use trusted inputs only.
 
 ## Español
 
+Usa Python 3.12 en Linux o macOS con un sistema de archivos local que admita enlaces duros.
 Este prototipo prepara texto para revisarlo antes de usarlo con un modelo.
 Procesa el PDF localmente y deja el original intacto. Sigue los comandos del
 [ejemplo](#example) con un PDF sintético llamado `sample.pdf`.

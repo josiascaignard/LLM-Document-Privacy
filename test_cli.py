@@ -1,0 +1,74 @@
+"""Subprocess integration tests for the local export command."""
+from pathlib import Path
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+import unittest
+
+from pypdf import PdfWriter
+from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
+
+
+SCRIPT = Path(__file__).with_name("privacy.py")
+SECRET = "Fictional Cedar 4729"
+
+
+def make_pdf(path, text=SECRET + " ada@example.org OK"):
+    writer = PdfWriter()
+    page = writer.add_blank_page(400, 400)
+    font = DictionaryObject({NameObject(k): NameObject(v) for k, v in
+                             [("/Type", "/Font"), ("/Subtype", "/Type1"),
+                              ("/BaseFont", "/Helvetica")]})
+    page["/Resources"][NameObject("/Font")] = DictionaryObject({NameObject("/F"): font})
+    stream = DecodedStreamObject()
+    stream.set_data(("BT /F 10 Tf 20 300 Td (" + text + ") Tj ET").encode())
+    page[NameObject("/Contents")] = writer._add_object(stream)
+    with path.open("wb") as output:
+        writer.write(output)
+
+
+class TestCLI(unittest.TestCase):
+    def setUp(self):
+        self.tmp = TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name)
+        self.source = self.root / "source.pdf"
+        self.output = self.root / "review.txt"
+
+    def run_cli(self, *args):
+        return subprocess.run([sys.executable, str(SCRIPT), *map(str, args)],
+                              capture_output=True, text=True, timeout=15)
+
+    def assert_no_disclosure(self, result):
+        combined = result.stdout + result.stderr
+        for sensitive in (SECRET, str(self.root), "Traceback", "pypdf"):
+            self.assertNotIn(sensitive, combined)
+
+    def test_success_redacts_and_creates_private_output(self):
+        make_pdf(self.source)
+        terms = self.root / "terms.txt"
+        terms.write_text("Fictional Cedar\n", encoding="utf-8")
+        result = self.run_cli(self.source, self.output, "--terms", terms)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.output.read_text().strip(), "[REDACTED] 4729 [REDACTED] OK")
+        self.assertEqual(self.output.stat().st_mode & 0o777, 0o600)
+        self.assert_no_disclosure(result)
+
+    def test_malformed_pdf_fails_without_disclosure(self):
+        self.source.write_text("not a PDF containing " + SECRET, encoding="utf-8")
+        result = self.run_cli(self.source, self.output)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertFalse(self.output.exists())
+        self.assert_no_disclosure(result)
+
+    def test_existing_output_is_preserved(self):
+        make_pdf(self.source)
+        self.output.write_text("keep this draft", encoding="utf-8")
+        result = self.run_cli(self.source, self.output)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(self.output.read_text(), "keep this draft")
+        self.assert_no_disclosure(result)
+
+
+if __name__ == "__main__":
+    unittest.main()

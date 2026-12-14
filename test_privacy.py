@@ -1,6 +1,7 @@
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
 from pypdf import PdfWriter
 from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
@@ -14,6 +15,17 @@ class TestPrivacy(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.pdf = Path(tmp.name) / "source.pdf"
         self.out = self.pdf.with_suffix(".txt")
+
+    def test_unicode_and_combined_terms(self):
+        self.assertEqual(mask("ＡＤＡ@example.org Ana María", ["ada", "ANA", "Ana María"]),
+                         "[REDACTED] [REDACTED]")
+
+    def test_publish_failure_leaves_no_draft(self):
+        with patch("privacy.extract_pdf", return_value="draft"), \
+                patch("privacy.os.link", side_effect=OSError):
+            with self.assertRaises(OSError):
+                export(self.pdf, self.out)
+        self.assertEqual(list(self.out.parent.iterdir()), [])
 
     def test_overlap(self):
         self.assertEqual(mask("ababa", ["aba"]), "[REDACTED]")
@@ -38,6 +50,7 @@ class TestPrivacy(unittest.TestCase):
         export(self.pdf, self.out, terms)
         self.assertEqual(self.out.read_text().strip(), "[REDACTED] [REDACTED] OK")
         self.assertEqual(before, self.pdf.read_bytes())
+        self.assertEqual(self.out.stat().st_mode & 0o077, 0)
         with self.assertRaises(FileExistsError):
             export(self.pdf, self.out)
 
