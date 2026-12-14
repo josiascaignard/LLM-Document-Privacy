@@ -1,6 +1,9 @@
 """Create a local text draft for human review."""
 import argparse
+import hashlib
+import json
 import logging
+import secrets
 import os
 from pathlib import Path
 import re
@@ -10,14 +13,14 @@ import unicodedata
 
 from detectors import card_spans, phone_spans, rut_spans
 
-VERSION = "0.2.0"
+VERSION = "0.3.0"
 DETECTORS = {"rut": rut_spans, "phone": phone_spans, "card": card_spans}
 LOCAL = r"[\w.!#$%&'*+/=?^_`{|}~-]"
 # Only try at the start of a local part, even on long unbroken PDF text.
 EMAIL = rf"(?<!{LOCAL}){LOCAL}+@[\w-]+(?:\.[\w-]+)+"
 
 
-def mask(text, terms=(), detect=()):
+def mask(text, terms=(), detect=(), *, replacements=None):
     normalize = lambda s: unicodedata.normalize("NFKC", s)
     words = {normalize(t).strip() for t in terms} - {""}
     text = normalize(text)
@@ -27,13 +30,43 @@ def mask(text, terms=(), detect=()):
     for word in words:
         pattern = r"(?=(" + re.escape(word) + "))"
         spans.extend(m.span(1) for m in re.finditer(pattern, text, re.I))
-    spans.sort()
+    merged = []
+    for start, stop in sorted(spans):
+        if merged and start < merged[-1][1]:
+            merged[-1][1] = max(merged[-1][1], stop)
+        else:
+            merged.append([start, stop])
     parts, end = [], 0
-    for start, stop in spans:
-        if start >= end:
-            parts.extend((text[end:start], "[REDACTED]"))
-        end = max(end, stop)
+    for start, stop in merged:
+        token = "[REDACTED]"
+        if replacements is not None:
+            value = text[start:stop]
+            if value not in replacements:
+                token = "[PRIVATE-" + secrets.token_hex(16) + "]"
+                if token in text or token in replacements.values():
+                    raise ValueError
+                replacements[value] = token
+            token = replacements[value]
+        parts.extend((text[end:start], token))
+        end = stop
     return "".join(parts) + text[end:]
+
+
+def digest(text):
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def restore(source, output, mapping):
+    draft = source.read_bytes().decode("utf-8")
+    data = json.loads(mapping.read_text(encoding="utf-8"))
+    if data["format"] != 1 or data["draft"] != digest(draft):
+        raise ValueError
+    values = data["values"]
+    restored = re.sub(r"\[PRIVATE-[a-f0-9]{32}\]",
+                      lambda m: values.get(m.group(), m.group()), draft)
+    if digest(restored) != data["original"]:
+        raise ValueError
+    publish(output, restored)
 
 
 def extract_pdf(source):
@@ -50,14 +83,29 @@ def extract_pdf(source):
     return "\n\n".join(pages)
 
 
-def export(source, output, terms=None, detect=()):
+def export(source, output, terms=None, detect=(), mapping=None):
     if output.suffix.lower() != ".txt":
         raise ValueError
     words = terms.read_text(encoding="utf-8-sig").splitlines() if terms else []
-    draft = mask(extract_pdf(source), words, detect)
+    text = extract_pdf(source)
+    replacements = {} if mapping else None
+    draft = mask(text, words, detect, replacements=replacements)
+    if mapping:
+        if mapping.suffix.lower() != ".json":
+            raise ValueError
+        if output.exists() or output.is_symlink():
+            raise FileExistsError
+        data = {"format": 1, "draft": digest(draft),
+                "original": digest(unicodedata.normalize("NFKC", text)),
+                "values": {v: k for k, v in replacements.items()}}
+        publish(mapping, json.dumps(data, ensure_ascii=False))
+    publish(output, draft)
+
+
+def publish(output, draft):
     # Publish only after a successful close. link() never replaces a destination.
     with tempfile.NamedTemporaryFile(
-        mode="w", encoding="utf-8", dir=output.parent, delete_on_close=False
+        mode="w", encoding="utf-8", dir=output.parent, newline="", delete_on_close=False
     ) as stream:
         stream.write(draft)
         stream.close()
@@ -72,14 +120,25 @@ def main():
     parser.add_argument("--terms", type=Path)
     parser.add_argument("--detect", choices=DETECTORS, action="append", default=[],
                         help="Enable an extra detector. Repeat for multiple types.")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--map", type=Path, help="Save sensitive plaintext JSON for reversal.")
+    mode.add_argument("--restore", type=Path, help="Restore unchanged draft using local JSON.")
     args = parser.parse_args()
     logging.disable(logging.CRITICAL)
     try:
-        export(args.source, args.output, args.terms, args.detect)
+        if args.restore:
+            if args.terms or args.detect or args.output.suffix.lower() != ".txt":
+                raise ValueError
+            restore(args.source, args.output, args.restore)
+            print("Restored sensitive text. Keep it private.")
+            return
+        if args.map:
+            print("Keep the plaintext JSON private, even if export fails.", file=sys.stderr)
+        export(args.source, args.output, args.terms, args.detect, args.map)
     except FileExistsError:
         sys.exit("Output already exists. Choose a new .txt path.")
     except Exception:
-        sys.exit("Export failed. Check PDF text, encryption, terms and output path. Discard partial output.")
+        sys.exit("Operation failed. Check input, options, map and output paths.")
     print("Review the text locally before sharing. The original PDF is unchanged.")
 
 

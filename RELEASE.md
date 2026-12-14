@@ -1,3 +1,30 @@
+# v0.3.0
+
+## Reversible text / Texto reversible
+
+```sh
+.venv/bin/python privacy.py sample.pdf draft.txt --terms terms.txt --map private.json
+.venv/bin/python privacy.py draft.txt restored.txt --restore private.json
+```
+
+**Keep private.json offline and private.** It stores matched values in plaintext.
+Use a private directory outside your repository and cloud sync. The map is
+written first and can remain if draft creation fails. Only enable this feature
+when you need to recover the normalized extracted text. Exact repeats share
+a token within one export. Anyone reading the draft can see these repetitions.
+Checksums detect accidental changes, not malicious modifications. Use trusted
+files only. Edited drafts and model responses cannot be restored. The default
+without `--map` remains irreversible masking of matches.
+
+**El mapa private.json contiene los datos detectados sin cifrar.** Guárdalo
+fuera del repositorio y de carpetas sincronizadas. Nunca lo envíes al modelo.
+Se escribe primero y puede quedar guardado si falla la creación del borrador.
+Cada valor idéntico comparte un identificador dentro del archivo, por lo que
+las repeticiones son visibles. Solo se recupera el texto extraído y normalizado
+del borrador intacto. No se reconstruye el PDF ni se restauran respuestas del
+modelo. Las sumas de comprobación detectan cambios accidentales. Usa solo
+archivos de confianza. Sin `--map` no se guarda ninguna equivalencia.
+
 # v0.2.0 — Optional numeric filters / Filtros numéricos opcionales
 
 Use `--detect rut --detect phone --detect card` to mask common Chilean RUTs, phone numbers and Luhn-valid card candidates. Each flag is optional. Review the text locally. Adjacent numbers may be masked together and split identifiers can be missed. Requires Python 3.12 and local hard link support.
