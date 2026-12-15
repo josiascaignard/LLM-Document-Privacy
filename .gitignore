@@ -7,3 +7,6 @@ __pycache__/
 *.json
 *.docx
 *.xlsx
+dist/
+build/
+*.egg-info/

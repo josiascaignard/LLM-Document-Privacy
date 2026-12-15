@@ -1,0 +1,21 @@
+from pathlib import Path
+import subprocess
+import sys
+import tomllib
+import unittest
+
+import llm_document_privacy as package
+
+
+class PackageTests(unittest.TestCase):
+    def test_versions(self):
+        metadata = tomllib.loads(Path(__file__).with_name("pyproject.toml").read_text())
+        version = metadata["project"]["version"]
+        self.assertEqual(package.__version__, version)
+        output = subprocess.check_output(
+            [sys.executable, "-m", "llm_document_privacy", "--version"], text=True)
+        self.assertEqual(output.strip(), version)
+
+    def test_readme(self):
+        self.assertEqual(package.mask("Contact ada@example.org"), "Contact [REDACTED]")
+        self.assertEqual(package.mask("ID 12.345.678-5", detect=["rut"]), "ID [REDACTED]")

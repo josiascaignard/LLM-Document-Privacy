@@ -3,7 +3,7 @@ import unittest
 
 from pypdf import PdfReader
 
-from pdf_output import render
+from llm_document_privacy.pdf_output import render
 
 
 class TestRender(unittest.TestCase):

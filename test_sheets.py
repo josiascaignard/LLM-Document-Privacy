@@ -5,7 +5,7 @@ from pathlib import Path
 from openpyxl import Workbook
 from openpyxl.comments import Comment
 
-from sheets import extract_xlsx
+from llm_document_privacy.sheets import extract_xlsx
 
 
 class ExtractXlsxTests(unittest.TestCase):

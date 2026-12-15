@@ -1,6 +1,6 @@
 import unittest
 
-from detectors import card_spans, phone_spans, rut_spans
+from llm_document_privacy.detectors import card_spans, phone_spans, rut_spans
 
 
 class DetectorTests(unittest.TestCase):

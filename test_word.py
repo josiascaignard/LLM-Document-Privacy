@@ -2,7 +2,7 @@ import unittest
 from io import BytesIO
 
 from docx import Document
-from word import extract_docx
+from llm_document_privacy.word import extract_docx
 
 
 class WordTests(unittest.TestCase):

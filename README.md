@@ -6,6 +6,34 @@ requests during processing. No API key or model required.
 
 [Español](#español) · [Example](#example) · [Tests](#tests)
 
+## Install / Instalación
+
+Python 3.12+, Linux or macOS. From the repository root / Desde la raíz del repositorio
+
+```sh
+python3 -m venv .venv
+.venv/bin/python -m pip install .
+.venv/bin/llm-document-privacy --version
+.venv/bin/llm-document-privacy sample.pdf review.txt --detect rut
+```
+
+Alternatively install the wheel from this release with pip. The command works
+outside the project directory. The original `python privacy.py` entry point
+still works in a checkout. Use a private working directory for sensitive files.
+
+También puedes instalar con pip el archivo .whl de esta versión. El comando
+funciona fuera del repositorio. Trabaja con documentos sensibles en una
+carpeta privada. Revisa el resultado antes de compartirlo.
+
+### Python
+
+```python
+from llm_document_privacy import mask
+
+assert mask("Contact ada@example.org") == "Contact [REDACTED]"
+assert mask("ID 12.345.678-5", detect=["rut"]) == "ID [REDACTED]"
+```
+
 ## Example
 
 Use Python 3.12 on Linux or macOS with a local filesystem supporting hard links. Start with a synthetic PDF containing
@@ -54,7 +82,7 @@ El proceso se detiene ante PDFs cifrados o páginas sin texto extraíble.
 
 Tests generate synthetic documents in a temporary directory. Please use only
 fictional examples in issues and pull requests. To add another format, keep
-extraction separate from the shared text filter in `privacy.py`.
+extraction separate from the shared text filter in `llm_document_privacy/core.py`.
 
 ## Optional detectors / Detectores opcionales
 

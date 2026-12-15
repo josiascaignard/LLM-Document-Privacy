@@ -6,7 +6,7 @@ from docx import Document
 from openpyxl import Workbook
 from pypdf import PdfReader
 
-from privacy import export
+from llm_document_privacy import export
 
 
 class OfficeIntegration(unittest.TestCase):

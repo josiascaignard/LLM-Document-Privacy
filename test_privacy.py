@@ -6,7 +6,7 @@ from unittest.mock import patch
 from pypdf import PdfWriter
 from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
 
-from privacy import export, mask
+from llm_document_privacy import export, mask
 
 
 class TestPrivacy(unittest.TestCase):
@@ -21,8 +21,8 @@ class TestPrivacy(unittest.TestCase):
                          "[REDACTED] [REDACTED]")
 
     def test_publish_failure_leaves_no_draft(self):
-        with patch("privacy.extract_pdf", return_value="draft"), \
-                patch("privacy.os.link", side_effect=OSError):
+        with patch("llm_document_privacy.core.extract_pdf", return_value="draft"), \
+                patch("llm_document_privacy.core.os.link", side_effect=OSError):
             with self.assertRaises(OSError):
                 export(self.pdf, self.out)
         self.assertEqual(list(self.out.parent.iterdir()), [])
