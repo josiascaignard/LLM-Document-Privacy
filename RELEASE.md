@@ -1,3 +1,19 @@
+# v0.8.0
+
+## Layout-aware matching / Detección con saltos de línea
+
+The filter now recognizes common invisible separators inside identifiers,
+line breaks around @ and after domain dots, spaces around a RUT hyphen,
+and parentheses around Chilean area codes. Spaces inside a custom phrase
+match runs of whitespace, including line breaks. Review output for missed
+matches and unexpected combinations across lines.
+
+El filtro reconoce separadores invisibles frecuentes, algunos saltos de
+línea en correos, espacios alrededor del guion del RUT y paréntesis en
+códigos de área chilenos. Los espacios en frases personalizadas admiten
+saltos de línea. Revisa posibles omisiones y uniones entre líneas.
+La restauración conserva el espaciado del texto normalizado.
+
 # v0.7.0
 
 ## Count matches / Contar coincidencias

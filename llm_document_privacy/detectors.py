@@ -2,12 +2,12 @@
 import re
 
 # Require digit boundaries so embedded fragments in longer numbers are ignored.
-_RUT = re.compile(r"(?<![\w])([0-9]{1,2}(?:\.[0-9]{3}){2}|[0-9]{7,8})-([0-9Kk])(?![\w])")
+_RUT = re.compile(r"(?<![\w])([0-9]{1,2}(?:\.[0-9]{3}){2}|[0-9]{7,8})[ \t]*-[ \t]*([0-9Kk])(?![\w])")
 _PHONE = re.compile(
     r"(?<!\w)(?:"
     r"\+[1-9](?:[ .()-]{0,3}\d){7,14}"
-    r"|[29][ .-]?\d{4}[ .-]?\d{4}"
-    r"|[3-7][1-9][ .-]?\d{3}[ .-]?\d{4}"
+    r"|(?:[29]|\([29]\))[ .-]?\d{4}[ .-]?\d{4}"
+    r"|(?:[3-7][1-9]|\([3-7][1-9]\))[ .-]?\d{3}[ .-]?\d{4}"
     r")(?!\w)"
 )
 # Try each possible start, even when a preceding reference number is present.

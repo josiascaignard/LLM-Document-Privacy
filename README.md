@@ -72,7 +72,7 @@ printf 'Ada\n' > terms.txt
 ```
 
 Expected text is `[REDACTED] [REDACTED] OK`. Omit `--terms` for email filtering
-alone. Each nonempty UTF-8 line matches a case-insensitive literal substring.
+alone. Each nonempty UTF-8 line matches a case-insensitive substring with flexible whitespace.
 The tool normalizes Unicode (NFKC) and refuses to overwrite existing files.
 
 **Review every line before sharing.** The original PDF remains sensitive.
@@ -108,6 +108,20 @@ El proceso se detiene ante PDFs cifrados o páginas sin texto extraíble.
 Tests generate synthetic documents in a temporary directory. Please use only
 fictional examples in issues and pull requests. To add another format, keep
 extraction separate from the shared text filter in `llm_document_privacy/core.py`.
+
+## Layout-aware matching / Detección con saltos de línea
+
+The filter now recognizes common invisible separators inside identifiers,
+line breaks around @ and after domain dots, spaces around a RUT hyphen,
+and parentheses around Chilean area codes. Spaces inside a custom phrase
+match runs of whitespace, including line breaks. Review output for missed
+matches and unexpected combinations across lines.
+
+El filtro reconoce separadores invisibles frecuentes, algunos saltos de
+línea en correos, espacios alrededor del guion del RUT y paréntesis en
+códigos de área chilenos. Los espacios en frases personalizadas admiten
+saltos de línea. Revisa posibles omisiones y uniones entre líneas.
+La restauración conserva el espaciado del texto normalizado.
 
 ## Optional detectors / Detectores opcionales
 
@@ -201,3 +215,5 @@ Los originales permanecen intactos.
 - XLSX incluye valores de celdas y omite fórmulas, hojas, filas y columnas
   ocultas explícitamente. Los filtros y formatos de pantalla pueden variar.
   Revisa fechas, identificadores numéricos y ceros iniciales.
+
+[Contributing / Cómo contribuir](CONTRIBUTING.md)

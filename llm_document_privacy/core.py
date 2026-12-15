@@ -1,5 +1,6 @@
 """Create a local text draft for human review."""
 import argparse
+from array import array
 import hashlib
 import json
 import logging
@@ -13,11 +14,14 @@ import unicodedata
 
 from .detectors import card_spans, phone_spans, rut_spans
 
-VERSION = "0.7.0"
+VERSION = "0.8.0"
 DETECTORS = {"rut": rut_spans, "phone": phone_spans, "card": card_spans}
 LOCAL = r"[\w.!#$%&'*+/=?^_`{|}~-]"
 # Only try at the start of a local part, even on long unbroken PDF text.
-EMAIL = rf"(?<!{LOCAL}){LOCAL}+@[\w-]+(?:\.[\w-]+)+"
+EMAIL = (rf"(?<!{LOCAL}){LOCAL}+\s*@\s*[\w-]+"
+         r"(?:\.(?:[ \t]*\r?\n[ \t]*)?[\w-]+)+")
+IGNORED = "\u00ad\u200b\u2060\ufeff"
+REMOVE_BREAKS = str.maketrans("", "", IGNORED)
 
 
 TOKEN = re.compile(r"\[PRIVATE-[a-f0-9]{32}\]")
@@ -31,8 +35,9 @@ def _scan(text, terms, detect):
         terms = [terms]
     if isinstance(detect, str):
         detect = [detect]
-    words = {normalize(t).strip() for t in terms} - {""}
-    text = normalize(text)
+    words = {normalize(t).translate(REMOVE_BREAKS).strip() for t in terms} - {""}
+    original = normalize(text)
+    text = original.translate(REMOVE_BREAKS) if any(c in original for c in IGNORED) else original
     spans = [m.span() for m in re.finditer(EMAIL, text)]
     counts = {"email": len(spans)}
     for name in sorted(set(detect)):
@@ -41,7 +46,8 @@ def _scan(text, terms, detect):
         counts[name] = len(spans) - before
     before = len(spans)
     for word in words:
-        pattern = r"(?=(" + re.escape(word) + "))"
+        literal = r"\s+".join(re.escape(part) for part in word.split())
+        pattern = r"(?=(" + literal + "))"
         spans.extend(m.span(1) for m in re.finditer(pattern, text, re.I))
     counts["terms"] = len(spans) - before
     merged = []
@@ -51,7 +57,11 @@ def _scan(text, terms, detect):
         else:
             merged.append([start, stop])
     counts["regions"] = len(merged)
-    return text, merged, counts
+    # Match on a simplified copy but replace spans in the normalized original.
+    if merged and len(text) != len(original):
+        positions = array("Q", (i for i, char in enumerate(original) if char not in IGNORED))
+        merged = [(positions[a], positions[b - 1] + 1) for a, b in merged]
+    return original, merged, counts
 
 
 def summary(text, terms=(), detect=()):
