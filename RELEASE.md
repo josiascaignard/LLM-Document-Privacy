@@ -1,3 +1,20 @@
+# v0.9.1
+
+## CLI privacy fixes / Correcciones de privacidad en la consola
+
+Upgrade if you process spreadsheets or keep command logs. Earlier CLI versions
+could show cell values in reader warnings or repeat invalid argument values.
+The command now emits general notices for those cases. Check the source when
+it reports a reader warning. Python library users must handle third-party
+warnings and exceptions in their own applications. Existing logs are unchanged.
+
+Actualiza si procesas planillas o guardas registros de consola. Las versiones
+anteriores podían mostrar valores de celdas en advertencias o repetir argumentos
+inválidos. El comando ahora emite avisos generales en esos casos. Revisa el
+original si aparece una advertencia. Al integrar la biblioteca en Python,
+gestiona las advertencias y excepciones de terceros en tu aplicación. La
+actualización no modifica registros anteriores.
+
 # v0.9.0
 
 ## UTF-8 text and Chilean identifiers / Texto UTF-8 e identificadores chilenos

@@ -4,7 +4,7 @@ build-backend = "uv_build"
 
 [project]
 name = "llm-document-privacy"
-version = "0.9.0"
+version = "0.9.1"
 description = "Prepare local text and PDF drafts for review before sharing with an LLM"
 requires-python = ">=3.12"
 license = "MIT"
@@ -13,7 +13,7 @@ readme = "README.md"
 dependencies = ["pypdf==7.4.0", "python-docx==1.2.0", "openpyxl==3.1.5", "defusedxml==0.7.1"]
 
 [project.scripts]
-llm-document-privacy = "llm_document_privacy.core:main"
+llm-document-privacy = "llm_document_privacy.cli:main"
 
 [project.urls]
 Repository = "https://github.com/josiascaignard/LLM-Document-Privacy"

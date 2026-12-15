@@ -95,6 +95,25 @@ class TestCLI(unittest.TestCase):
         self.assertEqual(masked.read_text().strip(),
                          "Demo [REDACTED] [REDACTED] ref [REDACTED]")
 
+    def test_invalid_arguments_do_not_echo_values(self):
+        for extras in (["--detect", SECRET], [str(self.root / SECRET)]):
+            result = self.run_cli(self.source, self.output, *extras)
+            self.assertEqual(result.returncode, 2)
+            self.assert_no_disclosure(result)
+
+    def test_spreadsheet_warning_omits_cell_value(self):
+        from openpyxl import Workbook
+        sheet = Workbook()
+        sheet.active["A1"] = 999999999
+        sheet.active["A1"].number_format = "YYYY-MM-DD"
+        source = self.root / "dates.xlsx"
+        sheet.save(source)
+        result = self.run_cli(source, "--summary")
+        self.assertEqual(result.returncode, 0)
+        self.assertIn("warning", result.stderr.lower())
+        self.assertNotIn("999999999", result.stdout + result.stderr)
+        self.assert_no_disclosure(result)
+
     def test_existing_output_is_preserved(self):
         make_pdf(self.source)
         self.output.write_text("keep this draft", encoding="utf-8")

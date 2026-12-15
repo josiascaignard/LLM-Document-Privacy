@@ -1,20 +1,17 @@
 """Create a local text draft for human review."""
-import argparse
 from array import array
 import hashlib
 import json
-import logging
 import secrets
 import os
 from pathlib import Path
 import re
-import sys
 import tempfile
 import unicodedata
 
 from .detectors import card_spans, compact_rut_spans, phone_spans, rut_spans
 
-VERSION = "0.9.0"
+VERSION = "0.9.1"
 DETECTORS = {
     "rut": rut_spans,
     "rut-compact": compact_rut_spans,
@@ -199,46 +196,3 @@ def publish(output, draft):
         stream.write(draft.encode("utf-8") if isinstance(draft, str) else draft)
         stream.close()
         os.link(stream.name, output)
-
-
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--version", action="version", version=VERSION)
-    parser.add_argument("source", type=Path, help="PDF, DOCX, XLSX, UTF-8 TXT or a draft for --restore")
-    parser.add_argument("output", type=Path, nargs="?", help="New .txt or text-only .pdf file")
-    parser.add_argument("--terms", type=Path)
-    parser.add_argument("--detect", choices=DETECTORS, action="append", default=[],
-                        help="Enable an extra detector. Repeat for multiple types.")
-    mode = parser.add_mutually_exclusive_group()
-    mode.add_argument("--summary", action="store_true", help="Print counts only. Omit output.")
-    mode.add_argument("--map", type=Path, help="Save sensitive plaintext JSON for reversal.")
-    mode.add_argument("--restore", type=Path, help="Restore unchanged draft using local JSON.")
-    args = parser.parse_args()
-    if args.summary == bool(args.output):
-        parser.error("Provide an output path or select --summary without an output.")
-    logging.disable(logging.CRITICAL)
-    try:
-        if args.summary:
-            terms = read_terms(args.terms)
-            print(json.dumps(summary(extract(args.source), terms, args.detect)))
-            return
-        if args.restore:
-            if args.terms or args.detect or args.output.suffix.lower() != ".txt":
-                raise ValueError
-            restore(args.source, args.output, args.restore)
-            print("Restored sensitive text. Keep it private.")
-            return
-        if args.map:
-            print("Keep the plaintext JSON private, even if export fails.", file=sys.stderr)
-        export(args.source, args.output, args.terms, args.detect, args.map)
-    except TermsError:
-        sys.exit("Check --terms. Use a readable UTF-8 file with at least one nonempty term.")
-    except FileExistsError:
-        sys.exit("Output already exists. Choose a new path.")
-    except Exception:
-        sys.exit("Operation failed. Check input, options, map and output paths.")
-    print("Review the text locally before sharing. The source file is unchanged.")
-
-
-if __name__ == "__main__":
-    main()

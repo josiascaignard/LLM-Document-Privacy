@@ -19,3 +19,16 @@ class PackageTests(unittest.TestCase):
     def test_readme(self):
         self.assertEqual(package.mask("Contact ada@example.org"), "Contact [REDACTED]")
         self.assertEqual(package.mask("ID 12.345.678-5", detect=["rut"]), "ID [REDACTED]")
+
+    def test_cli_preserves_caller_logging(self):
+        import logging
+        import warnings
+        from unittest.mock import patch
+        from llm_document_privacy.cli import main
+        level = logging.root.manager.disable
+        handler = warnings.showwarning
+        with patch.object(sys, "argv", ["app", "missing.pdf", "--summary"]):
+            with self.assertRaises(SystemExit):
+                main()
+        self.assertEqual(logging.root.manager.disable, level)
+        self.assertIs(warnings.showwarning, handler)

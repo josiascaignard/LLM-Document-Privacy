@@ -47,3 +47,10 @@ without logging sensitive paths or document contents.
 Restoration checks the draft and reconstructed text against the digests in
 the map. This catches accidental changes. It does not authenticate the map.
 Restoration recovers NFKC-normalized text, not original file bytes in general.
+
+## Diagnostics
+
+The CLI replaces parser warnings with a general notice. Library integrations
+must manage logging, warnings and exceptions themselves. Spreadsheet readers
+can include cell values in warnings. Avoid persisting raw diagnostics in shared
+logs, including in test fixtures and issue reports.
