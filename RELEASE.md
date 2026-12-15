@@ -1,3 +1,30 @@
+# v0.7.0
+
+## Count matches / Contar coincidencias
+
+```sh
+.venv/bin/llm-document-privacy sample.pdf --summary --detect rut --terms terms.txt
+```
+
+Print JSON counts without writing a draft. Each rule counts its matches.
+`regions` counts spans after merging overlaps. Zero matches do not establish
+that sharing is safe. This version also speeds up token generation for large
+sets of distinct values.
+
+El resumen muestra cantidades sin imprimir el texto ni crear archivos de salida.
+Si dos reglas detectan el mismo fragmento, `regions` lo cuenta una vez.
+Un resultado de cero no garantiza que el documento esté libre de datos privados.
+
+Run the synthetic demo after installation from the repository root.
+Para probar con datos ficticios tras instalar, ejecuta desde el repositorio
+
+```sh
+.venv/bin/python examples/demo.py
+```
+
+The demo uses a temporary folder and removes it on exit.
+La demostración usa una carpeta temporal que se elimina al salir.
+
 # v0.6.0
 
 ## Install / Instalación

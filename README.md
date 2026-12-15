@@ -17,7 +17,7 @@ python3 -m venv .venv
 .venv/bin/llm-document-privacy sample.pdf review.txt --detect rut
 ```
 
-Alternatively install the wheel from this release with pip. The command works
+Alternatively install the wheel from GitHub Releases with pip. The command works
 outside the project directory. The original `python privacy.py` entry point
 still works in a checkout. Use a private working directory for sensitive files.
 
@@ -33,6 +33,31 @@ from llm_document_privacy import mask
 assert mask("Contact ada@example.org") == "Contact [REDACTED]"
 assert mask("ID 12.345.678-5", detect=["rut"]) == "ID [REDACTED]"
 ```
+
+## Count matches / Contar coincidencias
+
+```sh
+.venv/bin/llm-document-privacy sample.pdf --summary --detect rut --terms terms.txt
+```
+
+Print JSON counts without writing a draft. Each rule counts its matches.
+`regions` counts spans after merging overlaps. Zero matches do not establish
+that sharing is safe. This version also speeds up token generation for large
+sets of distinct values.
+
+El resumen muestra cantidades sin imprimir el texto ni crear archivos de salida.
+Si dos reglas detectan el mismo fragmento, `regions` lo cuenta una vez.
+Un resultado de cero no garantiza que el documento esté libre de datos privados.
+
+Run the synthetic demo after installation from the repository root.
+Para probar con datos ficticios tras instalar, ejecuta desde el repositorio
+
+```sh
+.venv/bin/python examples/demo.py
+```
+
+The demo uses a temporary folder and removes it on exit.
+La demostración usa una carpeta temporal que se elimina al salir.
 
 ## Example
 

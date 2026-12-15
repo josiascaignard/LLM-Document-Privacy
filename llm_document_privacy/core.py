@@ -13,29 +13,58 @@ import unicodedata
 
 from .detectors import card_spans, phone_spans, rut_spans
 
-VERSION = "0.6.0"
+VERSION = "0.7.0"
 DETECTORS = {"rut": rut_spans, "phone": phone_spans, "card": card_spans}
 LOCAL = r"[\w.!#$%&'*+/=?^_`{|}~-]"
 # Only try at the start of a local part, even on long unbroken PDF text.
 EMAIL = rf"(?<!{LOCAL}){LOCAL}+@[\w-]+(?:\.[\w-]+)+"
 
 
-def mask(text, terms=(), detect=(), *, replacements=None):
-    normalize = lambda s: unicodedata.normalize("NFKC", s)
+TOKEN = re.compile(r"\[PRIVATE-[a-f0-9]{32}\]")
+
+
+def _scan(text, terms, detect):
+    def normalize(value):
+        return unicodedata.normalize("NFKC", value)
+
+    if isinstance(terms, str):
+        terms = [terms]
+    if isinstance(detect, str):
+        detect = [detect]
     words = {normalize(t).strip() for t in terms} - {""}
     text = normalize(text)
     spans = [m.span() for m in re.finditer(EMAIL, text)]
-    for name in set(detect):
+    counts = {"email": len(spans)}
+    for name in sorted(set(detect)):
+        before = len(spans)
         spans.extend(DETECTORS[name](text))
+        counts[name] = len(spans) - before
+    before = len(spans)
     for word in words:
         pattern = r"(?=(" + re.escape(word) + "))"
         spans.extend(m.span(1) for m in re.finditer(pattern, text, re.I))
+    counts["terms"] = len(spans) - before
     merged = []
     for start, stop in sorted(spans):
         if merged and start < merged[-1][1]:
             merged[-1][1] = max(merged[-1][1], stop)
         else:
             merged.append([start, stop])
+    counts["regions"] = len(merged)
+    return text, merged, counts
+
+
+def summary(text, terms=(), detect=()):
+    """Count matches by rule and distinct regions without returning source text."""
+    return _scan(text, terms, detect)[2]
+
+
+def mask(text, terms=(), detect=(), *, replacements=None):
+    """Mask overlapping matches, optionally collecting a private plaintext map."""
+    text, merged, _ = _scan(text, terms, detect)
+    if replacements is not None:
+        reserved = set(TOKEN.findall(text))
+        reserved.update(replacements.values())
     parts, end = [], 0
     for start, stop in merged:
         token = "[REDACTED]"
@@ -43,8 +72,9 @@ def mask(text, terms=(), detect=(), *, replacements=None):
             value = text[start:stop]
             if value not in replacements:
                 token = "[PRIVATE-" + secrets.token_hex(16) + "]"
-                if token in text or token in replacements.values():
+                if token in reserved:
                     raise ValueError
+                reserved.add(token)
                 replacements[value] = token
             token = replacements[value]
         parts.extend((text[end:start], token))
@@ -62,8 +92,7 @@ def restore(source, output, mapping):
     if data["format"] != 1 or data["draft"] != digest(draft):
         raise ValueError
     values = data["values"]
-    restored = re.sub(r"\[PRIVATE-[a-f0-9]{32}\]",
-                      lambda m: values.get(m.group(), m.group()), draft)
+    restored = TOKEN.sub(lambda m: values.get(m.group(), m.group()), draft)
     if digest(restored) != data["original"]:
         raise ValueError
     publish(output, restored)
@@ -134,16 +163,23 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--version", action="version", version=VERSION)
     parser.add_argument("source", type=Path, help="PDF, DOCX, XLSX or a draft for --restore")
-    parser.add_argument("output", type=Path, help="New .txt or text-only .pdf file")
+    parser.add_argument("output", type=Path, nargs="?", help="New .txt or text-only .pdf file")
     parser.add_argument("--terms", type=Path)
     parser.add_argument("--detect", choices=DETECTORS, action="append", default=[],
                         help="Enable an extra detector. Repeat for multiple types.")
     mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--summary", action="store_true", help="Print counts only. Omit output.")
     mode.add_argument("--map", type=Path, help="Save sensitive plaintext JSON for reversal.")
     mode.add_argument("--restore", type=Path, help="Restore unchanged draft using local JSON.")
     args = parser.parse_args()
+    if args.summary == bool(args.output):
+        parser.error("Provide an output path or select --summary without an output.")
     logging.disable(logging.CRITICAL)
     try:
+        if args.summary:
+            terms = args.terms.read_text(encoding="utf-8-sig").splitlines() if args.terms else []
+            print(json.dumps(summary(extract(args.source), terms, args.detect)))
+            return
         if args.restore:
             if args.terms or args.detect or args.output.suffix.lower() != ".txt":
                 raise ValueError

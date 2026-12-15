@@ -1,4 +1,4 @@
 """Local preparation of document drafts for human review."""
-from .core import VERSION as __version__, export, mask, restore
+from .core import VERSION as __version__, export, mask, restore, summary
 
-__all__ = ["mask", "export", "restore", "__version__"]
+__all__ = ["mask", "export", "restore", "summary", "__version__"]
