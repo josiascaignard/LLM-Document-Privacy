@@ -1,7 +1,7 @@
 # LLM Document Privacy
 
-Local text preparation for LLM workflows. The first prototype reads PDFs with
-selectable text and writes a **draft for human review**. It makes no network
+Local text preparation for LLM workflows. Read PDF, DOCX or XLSX files
+and create a **TXT or PDF draft for human review**. It makes no network
 requests during processing. No API key or model required.
 
 [Español](#español) · [Example](#example) · [Tests](#tests)
@@ -32,7 +32,7 @@ Keep the terms file and output private. Use trusted inputs only.
 ## Español
 
 Usa Python 3.12 en Linux o macOS con un sistema de archivos local que admita enlaces duros.
-Este prototipo prepara texto para revisarlo antes de usarlo con un modelo.
+Este prototipo prepara texto de PDF, DOCX y XLSX para revisarlo antes de usarlo con un modelo.
 Procesa el PDF localmente y deja el original intacto. Sigue los comandos del
 [ejemplo](#example) con un PDF sintético llamado `sample.pdf`.
 
@@ -122,3 +122,29 @@ PDF original. Se pierde el formato y pueden cambiar los saltos de línea y
 página. El texto puede conservar datos sensibles. Revisa cada página antes
 de compartirla. Usa .txt para identificadores reversibles o caracteres fuera
 de Windows-1252. No incluye OCR.
+
+## Word and Excel / Word y Excel
+
+```sh
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python privacy.py sample.docx word.txt --terms terms.txt
+.venv/bin/python privacy.py sample.xlsx sheet.pdf --detect rut --detect phone
+```
+
+Use trusted local files. These readers extract selected content for review.
+They do not reproduce the Office interface or save edited Office files.
+
+- DOCX reads main paragraphs and tables. Headers, footers, images and text in
+  some fields may be absent. Visibility inherited from styles can differ.
+- XLSX reads cell values, skips formula cells and explicitly hidden sheets,
+  rows and columns. Formatting, filters and display precision may differ.
+  Check numeric identifiers, dates and leading zeros manually.
+
+Usa archivos locales de confianza. La salida es un borrador TXT o PDF.
+Los originales permanecen intactos.
+
+- DOCX incluye párrafos y tablas del cuerpo. Pueden faltar campos, imágenes,
+  encabezados y pies de página. Los estilos pueden ocultar texto que sí se extrae.
+- XLSX incluye valores de celdas y omite fórmulas, hojas, filas y columnas
+  ocultas explícitamente. Los filtros y formatos de pantalla pueden variar.
+  Revisa fechas, identificadores numéricos y ceros iniciales.

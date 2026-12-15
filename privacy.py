@@ -13,7 +13,7 @@ import unicodedata
 
 from detectors import card_spans, phone_spans, rut_spans
 
-VERSION = "0.4.0"
+VERSION = "0.5.0"
 DETECTORS = {"rut": rut_spans, "phone": phone_spans, "card": card_spans}
 LOCAL = r"[\w.!#$%&'*+/=?^_`{|}~-]"
 # Only try at the start of a local part, even on long unbroken PDF text.
@@ -83,11 +83,24 @@ def extract_pdf(source):
     return "\n\n".join(pages)
 
 
+def extract(source):
+    suffix = source.suffix.lower()
+    if suffix == ".pdf":
+        return extract_pdf(source)
+    if suffix == ".docx":
+        from word import extract_docx
+        return extract_docx(source)
+    if suffix == ".xlsx":
+        from sheets import extract_xlsx
+        return extract_xlsx(source)
+    raise ValueError("Unsupported file type")
+
+
 def export(source, output, terms=None, detect=(), mapping=None):
     if output.suffix.lower() not in (".txt", ".pdf"):
         raise ValueError
     words = terms.read_text(encoding="utf-8-sig").splitlines() if terms else []
-    text = extract_pdf(source)
+    text = extract(source)
     replacements = {} if mapping else None
     draft = mask(text, words, detect, replacements=replacements)
     if output.suffix.lower() == ".pdf":
@@ -120,7 +133,7 @@ def publish(output, draft):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--version", action="version", version=VERSION)
-    parser.add_argument("source", type=Path)
+    parser.add_argument("source", type=Path, help="PDF, DOCX, XLSX or a draft for --restore")
     parser.add_argument("output", type=Path, help="New .txt or text-only .pdf file")
     parser.add_argument("--terms", type=Path)
     parser.add_argument("--detect", choices=DETECTORS, action="append", default=[],
@@ -144,7 +157,7 @@ def main():
         sys.exit("Output already exists. Choose a new path.")
     except Exception:
         sys.exit("Operation failed. Check input, options, map and output paths.")
-    print("Review the text locally before sharing. The original PDF is unchanged.")
+    print("Review the text locally before sharing. The source file is unchanged.")
 
 
 if __name__ == "__main__":

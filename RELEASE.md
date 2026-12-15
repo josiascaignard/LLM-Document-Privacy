@@ -1,3 +1,31 @@
+# v0.5.0
+
+## Word and Excel / Word y Excel
+
+```sh
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python privacy.py sample.docx word.txt --terms terms.txt
+.venv/bin/python privacy.py sample.xlsx sheet.pdf --detect rut --detect phone
+```
+
+Use trusted local files. These readers extract selected content for review.
+They do not reproduce the Office interface or save edited Office files.
+
+- DOCX reads main paragraphs and tables. Headers, footers, images and text in
+  some fields may be absent. Visibility inherited from styles can differ.
+- XLSX reads cell values, skips formula cells and explicitly hidden sheets,
+  rows and columns. Formatting, filters and display precision may differ.
+  Check numeric identifiers, dates and leading zeros manually.
+
+Usa archivos locales de confianza. La salida es un borrador TXT o PDF.
+Los originales permanecen intactos.
+
+- DOCX incluye párrafos y tablas del cuerpo. Pueden faltar campos, imágenes,
+  encabezados y pies de página. Los estilos pueden ocultar texto que sí se extrae.
+- XLSX incluye valores de celdas y omite fórmulas, hojas, filas y columnas
+  ocultas explícitamente. Los filtros y formatos de pantalla pueden variar.
+  Revisa fechas, identificadores numéricos y ceros iniciales.
+
 # v0.4.0
 
 ## New text-only PDF / PDF nuevo de solo texto
