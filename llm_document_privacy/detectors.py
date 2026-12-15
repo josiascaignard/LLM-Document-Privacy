@@ -3,11 +3,15 @@ import re
 
 # Require digit boundaries so embedded fragments in longer numbers are ignored.
 _RUT = re.compile(r"(?<![\w])([0-9]{1,2}(?:\.[0-9]{3}){2}|[0-9]{7,8})[ \t]*-[ \t]*([0-9Kk])(?![\w])")
+_COMPACT_RUT = re.compile(r"(?<!\w)([0-9]{7,8})([0-9Kk])(?!\w)")
+_CHILE = (
+    r"(?:(?:[29]|\([29]\))[ .-]?\d{4}[ .-]?\d{4}"
+    r"|(?:[3-7][1-9]|\([3-7][1-9]\))[ .-]?\d{3}[ .-]?\d{4})"
+)
 _PHONE = re.compile(
     r"(?<!\w)(?:"
-    r"\+[1-9](?:[ .()-]{0,3}\d){7,14}"
-    r"|(?:[29]|\([29]\))[ .-]?\d{4}[ .-]?\d{4}"
-    r"|(?:[3-7][1-9]|\([3-7][1-9]\))[ .-]?\d{3}[ .-]?\d{4}"
+    rf"(?:(?:\+?56|\(\+?56\))[ .-]?)?{_CHILE}"
+    r"|\+[1-9](?:[ .()-]{0,3}\d){7,14}"
     r")(?!\w)"
 )
 # Try each possible start, even when a preceding reference number is present.
@@ -25,6 +29,13 @@ def _rut_valid(match):
 def rut_spans(text):
     """Yield valid Chilean RUT spans, accepting dotted or plain body."""
     for match in _RUT.finditer(text):
+        if _rut_valid(match):
+            yield match.span()
+
+
+def compact_rut_spans(text):
+    """Opt-in compact RUT check for numeric columns without punctuation."""
+    for match in _COMPACT_RUT.finditer(text):
         if _rut_valid(match):
             yield match.span()
 

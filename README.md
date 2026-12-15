@@ -1,10 +1,10 @@
 # LLM Document Privacy
 
-Local text preparation for LLM workflows. Read PDF, DOCX or XLSX files
+Local text preparation for LLM workflows. Read PDF, DOCX, XLSX or TXT files
 and create a **TXT or PDF draft for human review**. It makes no network
 requests during processing. No API key or model required.
 
-[Español](#español) · [Example](#example) · [Tests](#tests)
+[Guía rápida en español](GUIA.md) · [Español](#español) · [Example](#example) · [Tests](#tests)
 
 ## Install / Instalación
 
@@ -85,7 +85,7 @@ Keep the terms file and output private. Use trusted inputs only.
 ## Español
 
 Usa Python 3.12 en Linux o macOS con un sistema de archivos local que admita enlaces duros.
-Este prototipo prepara texto de PDF, DOCX y XLSX para revisarlo antes de usarlo con un modelo.
+Este prototipo prepara texto de PDF, DOCX, XLSX y TXT para revisarlo antes de usarlo con un modelo.
 Procesa el PDF localmente y deja el original intacto. Sigue los comandos del
 [ejemplo](#example) con un PDF sintético llamado `sample.pdf`.
 
@@ -123,6 +123,27 @@ códigos de área chilenos. Los espacios en frases personalizadas admiten
 saltos de línea. Revisa posibles omisiones y uniones entre líneas.
 La restauración conserva el espaciado del texto normalizado.
 
+## UTF-8 text and Chilean identifiers / Texto UTF-8 e identificadores chilenos
+
+```sh
+.venv/bin/llm-document-privacy input.txt --summary --detect rut --detect rut-compact
+.venv/bin/llm-document-privacy input.txt draft.txt --detect rut --detect rut-compact
+```
+
+Read TXT alongside PDF, DOCX and XLSX. UTF-8 byte order marks are removed.
+The optional `rut-compact` rule checks eight or nine characters without
+punctuation. It can also match unrelated numbers by chance. Enable both
+rules for mixed RUT formats. More phone formats with Chilean prefixes are
+recognized. An explicitly requested terms file must contain usable UTF-8
+terms or the command stops before writing.
+
+Se admite TXT en UTF-8 además de PDF, DOCX y XLSX. Se quita la marca BOM.
+La opción `rut-compact` verifica ocho o nueve caracteres sin puntuación.
+Puede coincidir por azar con otros números. Activa ambas reglas si conviven
+RUT con y sin guion. También se reconocen más teléfonos con prefijo chileno.
+Si solicitas una lista de términos y está vacía o es ilegible, la operación
+se detiene antes de escribir.
+
 ## Optional detectors / Detectores opcionales
 
 ```sh
@@ -140,6 +161,7 @@ con `--terms`. Sin opciones solo se filtran correos comunes.
 | Flag | English | Español |
 | --- | --- | --- |
 | `rut` | Chilean RUT with hyphen and valid check digit | RUT chileno con guion y dígito verificador válido |
+| `rut-compact` | Chilean RUT without punctuation | RUT sin puntos ni guion |
 | `phone` | Chilean phone numbers and international numbers with + | Teléfonos chilenos e internacionales con + |
 | `card` | 13–19 digits passing Luhn | Secuencias de 13 a 19 dígitos que pasan Luhn |
 

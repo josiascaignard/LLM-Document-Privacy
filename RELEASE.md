@@ -1,3 +1,26 @@
+# v0.9.0
+
+## UTF-8 text and Chilean identifiers / Texto UTF-8 e identificadores chilenos
+
+```sh
+.venv/bin/llm-document-privacy input.txt --summary --detect rut --detect rut-compact
+.venv/bin/llm-document-privacy input.txt draft.txt --detect rut --detect rut-compact
+```
+
+Read TXT alongside PDF, DOCX and XLSX. UTF-8 byte order marks are removed.
+The optional `rut-compact` rule checks eight or nine characters without
+punctuation. It can also match unrelated numbers by chance. Enable both
+rules for mixed RUT formats. More phone formats with Chilean prefixes are
+recognized. An explicitly requested terms file must contain usable UTF-8
+terms or the command stops before writing.
+
+Se admite TXT en UTF-8 además de PDF, DOCX y XLSX. Se quita la marca BOM.
+La opción `rut-compact` verifica ocho o nueve caracteres sin puntuación.
+Puede coincidir por azar con otros números. Activa ambas reglas si conviven
+RUT con y sin guion. También se reconocen más teléfonos con prefijo chileno.
+Si solicitas una lista de términos y está vacía o es ilegible, la operación
+se detiene antes de escribir.
+
 # v0.8.0
 
 ## Layout-aware matching / Detección con saltos de línea

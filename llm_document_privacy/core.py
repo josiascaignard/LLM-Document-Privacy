@@ -12,10 +12,15 @@ import sys
 import tempfile
 import unicodedata
 
-from .detectors import card_spans, phone_spans, rut_spans
+from .detectors import card_spans, compact_rut_spans, phone_spans, rut_spans
 
-VERSION = "0.8.0"
-DETECTORS = {"rut": rut_spans, "phone": phone_spans, "card": card_spans}
+VERSION = "0.9.0"
+DETECTORS = {
+    "rut": rut_spans,
+    "rut-compact": compact_rut_spans,
+    "phone": phone_spans,
+    "card": card_spans,
+}
 LOCAL = r"[\w.!#$%&'*+/=?^_`{|}~-]"
 # Only try at the start of a local part, even on long unbroken PDF text.
 EMAIL = (rf"(?<!{LOCAL}){LOCAL}+\s*@\s*[\w-]+"
@@ -97,6 +102,9 @@ def digest(text):
 
 
 def restore(source, output, mapping):
+    source, output, mapping = Path(source), Path(output), Path(mapping)
+    if output.suffix.lower() != ".txt":
+        raise ValueError("Restore requires a TXT destination")
     draft = source.read_bytes().decode("utf-8")
     data = json.loads(mapping.read_text(encoding="utf-8"))
     if data["format"] != 1 or data["draft"] != digest(draft):
@@ -124,6 +132,11 @@ def extract_pdf(source):
 
 def extract(source):
     suffix = source.suffix.lower()
+    if suffix == ".txt":
+        text = source.read_bytes().decode("utf-8-sig")
+        if not text.strip() or "\x00" in text:
+            raise ValueError("Expected nonempty UTF-8 text")
+        return text
     if suffix == ".pdf":
         return extract_pdf(source)
     if suffix == ".docx":
@@ -135,10 +148,29 @@ def extract(source):
     raise ValueError("Unsupported file type")
 
 
+class TermsError(ValueError):
+    """The requested filtering rules could not be loaded."""
+
+
+def read_terms(path):
+    if path is None:
+        return []
+    try:
+        text = Path(path).read_text(encoding="utf-8-sig")
+    except (OSError, UnicodeError) as exc:
+        raise TermsError from exc
+    words = [line.strip() for line in text.splitlines() if line.strip()]
+    if not words or "\x00" in text or any(not word.translate(REMOVE_BREAKS).strip() for word in words):
+        raise TermsError
+    return words
+
+
 def export(source, output, terms=None, detect=(), mapping=None):
+    source, output = Path(source), Path(output)
+    mapping = Path(mapping) if mapping is not None else None
     if output.suffix.lower() not in (".txt", ".pdf"):
         raise ValueError
-    words = terms.read_text(encoding="utf-8-sig").splitlines() if terms else []
+    words = read_terms(terms)
     text = extract(source)
     replacements = {} if mapping else None
     draft = mask(text, words, detect, replacements=replacements)
@@ -172,7 +204,7 @@ def publish(output, draft):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--version", action="version", version=VERSION)
-    parser.add_argument("source", type=Path, help="PDF, DOCX, XLSX or a draft for --restore")
+    parser.add_argument("source", type=Path, help="PDF, DOCX, XLSX, UTF-8 TXT or a draft for --restore")
     parser.add_argument("output", type=Path, nargs="?", help="New .txt or text-only .pdf file")
     parser.add_argument("--terms", type=Path)
     parser.add_argument("--detect", choices=DETECTORS, action="append", default=[],
@@ -187,7 +219,7 @@ def main():
     logging.disable(logging.CRITICAL)
     try:
         if args.summary:
-            terms = args.terms.read_text(encoding="utf-8-sig").splitlines() if args.terms else []
+            terms = read_terms(args.terms)
             print(json.dumps(summary(extract(args.source), terms, args.detect)))
             return
         if args.restore:
@@ -199,6 +231,8 @@ def main():
         if args.map:
             print("Keep the plaintext JSON private, even if export fails.", file=sys.stderr)
         export(args.source, args.output, args.terms, args.detect, args.map)
+    except TermsError:
+        sys.exit("Check --terms. Use a readable UTF-8 file with at least one nonempty term.")
     except FileExistsError:
         sys.exit("Output already exists. Choose a new path.")
     except Exception:
